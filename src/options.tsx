@@ -1,7 +1,7 @@
 import intl from "react-intl-universal"
 import "./tailwind.css"
-import { i18n } from "~locales"
 import { useEffect } from "react"
+import { i18n } from "~locales"
 
 function IndexOption() {
     useEffect(() => {

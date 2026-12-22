@@ -1,35 +1,29 @@
-import React, {
-    useEffect,
-    useRef,
-    useState,
-    useLayoutEffect,
-    useContext
-} from "react"
-import intl from "react-intl-universal"
-import { Space, Input, Button, Modal, Avatar, message, Drawer } from "antd"
 import {
-    clearCache,
-    clearSyncCache,
+    ClearOutlined,
+    CloseCircleOutlined,
+    PlusCircleOutlined,
+    UnorderedListOutlined
+} from "@ant-design/icons"
+import { Avatar, Button, Drawer, Input, Modal, message, Space } from "antd"
+import classNames from "classnames"
+import type React from "react"
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react"
+import intl from "react-intl-universal"
+import AddWebsite from "~newtab/add_website"
+import Search from "~newtab/search"
+import Setting from "~newtab/setting"
+import {
     Constants,
+    clearCache,
     getSyncCache,
     LocalIcon,
     NewtabContext,
+    removeFrequentlyVisitedWebsite,
     resetFrequentlyVisitedWebsiteLayout,
-    setSyncCache,
     stringToBoolean,
     updateFrequentlyVisitedWebsiteRanking
 } from "~util/common"
 import type { FrequentlyVisitedWebsite } from "~util/types"
-import {
-    PlusCircleOutlined,
-    CloseCircleOutlined,
-    ClearOutlined,
-    UnorderedListOutlined
-} from "@ant-design/icons"
-import Search from "~newtab/search"
-import Setting from "~newtab/setting"
-import AddWebsite from "~newtab/add_website"
-import classNames from "classnames"
 import packageJson from "../../package.json"
 
 const ELEMENT_WIDTH =
@@ -47,7 +41,6 @@ const ELEMENT_MARGIN_X =
 const Website: React.FC<{ item: FrequentlyVisitedWebsite }> = (props) => {
     const { item } = props
     const {
-        frequentlyVisitedWebsites,
         setFrequentlyVisitedWebsites,
         frequentlyVisitedWebsiteContainerWidth
     } = useContext(NewtabContext)
@@ -70,18 +63,7 @@ const Website: React.FC<{ item: FrequentlyVisitedWebsite }> = (props) => {
                     top: "-5px"
                 }}
                 onClick={() => {
-                    let _websites0 = {
-                        first: frequentlyVisitedWebsites.first.filter(
-                            (it) => it.id != item.id
-                        ),
-                        other: frequentlyVisitedWebsites.other.filter(
-                            (it) => it.id != item.id
-                        )
-                    }
-                    setSyncCache(
-                        Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE,
-                        [..._websites0.first, ..._websites0.other]
-                    ).then(() => {
+                    removeFrequentlyVisitedWebsite(item.id).then(() => {
                         resetFrequentlyVisitedWebsiteLayout(
                             frequentlyVisitedWebsiteContainerWidth
                         ).then((res) => {
@@ -145,7 +127,9 @@ const FrequentlyVisitedWebsiteMore: React.FC<{
                 className={
                     "box-border flex flex-row flex-wrap content-start justify-start bg-slate-100 p-1 h-full gap-4"
                 }>
-                {other?.map((it) => <Website item={it} key={it.id} />)}
+                {other?.map((it) => (
+                    <Website item={it} key={it.id} />
+                ))}
             </div>
         </Drawer>
     )
@@ -196,7 +180,7 @@ export const Header: React.FC<{}> = (props) => {
     }, [])
 
     useLayoutEffect(() => {
-        let width = containerRef.current.offsetWidth
+        const width = containerRef.current.offsetWidth
         setFrequentlyVisitedWebsiteContainerWidth(width)
         resetFrequentlyVisitedWebsiteLayout(width).then((res) => {
             setFrequentlyVisitedWebsites(res)
@@ -271,20 +255,12 @@ export const Header: React.FC<{}> = (props) => {
                         type="link"
                         icon={<ClearOutlined />}
                         onClick={() => {
-                            clearSyncCache().then((_) => {
-                                // messageApi.info(intl.get("clear-cache-success").d("Clear cache success!"));
-                            })
                             clearCache().then((_) => {
                                 messageApi.info(
                                     intl
                                         .get("clear-cache-success")
                                         .d("Clear cache success!")
                                 )
-                                resetFrequentlyVisitedWebsiteLayout(
-                                    frequentlyVisitedWebsiteContainerWidth
-                                ).then((res) => {
-                                    setFrequentlyVisitedWebsites(res)
-                                })
                             })
                         }}>
                         {intl.get("clear-cache-title").d("Clear Cache")}

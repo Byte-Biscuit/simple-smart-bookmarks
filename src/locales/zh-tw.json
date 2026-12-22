@@ -17,6 +17,7 @@
     "enter-to-search-the-internet": "Ctrl/Command+Enter使用搜索引擎/esc隱藏",
     "frequently-visited-website-title": "常瀏覽網站",
     "frequently-remove": "移除",
+    "loading": "載入中...",
     "recent-bookmarks": "最近書籤",
     "recent-bookmarks-link-text": "查看最近書籤",
     "search-engine-add-form-as-default": "設爲默認",
@@ -40,6 +41,7 @@
     "website-add-form-url": "地址",
     "website-add-form-url-required": "請輸入網址",
     "website-add-success": "網站添加成功",
+    "website-add-quota-exceeded": "網站添加失敗：儲存空間已滿或寫入出錯。",
     "options-welcome-content": "希望您能喜歡!",
     "options-welcome-title": "歡迎您使用簡巧書籤管理器",
 

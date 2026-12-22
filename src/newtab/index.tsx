@@ -1,22 +1,23 @@
-import React, { useEffect, useState, useRef } from "react"
-import { Menu, Select, FloatButton, Button, ConfigProvider } from "antd"
-import BookmarkList from "./bookmark_list"
 import { MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons"
+import { Button, ConfigProvider, FloatButton, Menu, Select } from "antd"
+import type React from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { getAntdLocale, i18n } from "~locales"
+import {
+    Constants,
+    countBookmarks,
+    getBookmarkChildren,
+    NewtabContext
+} from "~util/common"
 import type {
     BookmarkListHeader,
     BookmarkTreeNode,
     FrequentlyVisitedWebsite
 } from "~util/types"
-import {
-    Constants,
-    NewtabContext,
-    getBookmarkChildren,
-    countBookmarks
-} from "~util/common"
-import { getAntdLocale, i18n } from "~locales"
+import BookmarkList from "./bookmark_list"
 import "../tailwind.css"
-import intl from "react-intl-universal"
 import logo from "data-base64:../../assets/logo.png"
+import intl from "react-intl-universal"
 
 const DEFAULT_BOOKMARKS_SELECTED_ID = "1"
 
@@ -45,6 +46,18 @@ const NewTab: React.FC<{}> = (props) => {
     const [bookmarkList, setBookmarkList] = useState<BookmarkTreeNode[]>([])
     const [bookmarkNum, setBookmarkNum] = useState<number>(0)
     const [menus, setMenus] = useState([])
+    const [selectedBookmarkId, setSelectedBookmarkId] = useState<string>(
+        DEFAULT_BOOKMARKS_SELECTED_ID
+    )
+
+    const bookmarkSelectOptions = useMemo(
+        () =>
+            bookmarks?.children?.map((bookmark) => ({
+                value: bookmark.id,
+                label: bookmark.title
+            })) ?? [],
+        [bookmarks]
+    )
 
     const [isMouseInLeftBookmarkFolder, setMouseInLeftBookmarkFolder] =
         useState<boolean>(false)
@@ -95,9 +108,9 @@ const NewTab: React.FC<{}> = (props) => {
             ids = keyPath.reverse()
         }
         chrome.bookmarks.get(ids).then((res) => {
-            let headers = []
+            const headers = []
             for (const item of res) {
-                let bookmark = item as BookmarkTreeNode
+                const bookmark = item as BookmarkTreeNode
                 headers.push({ title: bookmark?.title, id: bookmark.id })
             }
             setBookmarkListHeaders(headers)
@@ -116,14 +129,14 @@ const NewTab: React.FC<{}> = (props) => {
         children: BookmarkTreeNode[],
         keyPath: string[]
     ) => {
-        let menus = []
+        const menus = []
         for (const item of children) {
             if (item?.dateGroupModified != null) {
-                let subChildren = await getBookmarkChildren(
+                const subChildren = await getBookmarkChildren(
                     item.id,
                     Constants.SORT_DESC
                 )
-                let menuItem = {
+                const menuItem = {
                     disabled: false,
                     key: item.id,
                     label: item.title,
@@ -143,7 +156,7 @@ const NewTab: React.FC<{}> = (props) => {
                         />
                     )
                 }
-                let childMenu = await constructMenu(subChildren, [
+                const childMenu = await constructMenu(subChildren, [
                     item.id,
                     ...(keyPath || [])
                 ])
@@ -177,7 +190,7 @@ const NewTab: React.FC<{}> = (props) => {
                 .getTree()
                 .then(async (res) => {
                     if (res.length != 0) {
-                        let localBookmarkBars =
+                        const localBookmarkBars =
                             res[0] as unknown as BookmarkTreeNode
                         setBookmarks(localBookmarkBars)
                         localBookmarkBars?.children.forEach((item) => {
@@ -237,30 +250,26 @@ const NewTab: React.FC<{}> = (props) => {
                                 className={`sticky top-0 z-10 ${isSticky ? "bg-white" : "bg-transparent"} transition-colors duration-300`}>
                                 <Select
                                     size={"large"}
-                                    defaultValue={DEFAULT_BOOKMARKS_SELECTED_ID}
+                                    value={
+                                        bookmarks != null
+                                            ? selectedBookmarkId
+                                            : undefined
+                                    }
+                                    loading={bookmarks == null}
+                                    placeholder={intl
+                                        .get("loading")
+                                        .d("Loading...")}
                                     className={"w-full p-1"}
                                     bordered={true}
                                     onChange={async (value) => {
-                                        let menus0 = await constructMenu(
+                                        setSelectedBookmarkId(value)
+                                        const menus0 = await constructMenu(
                                             BOOKMARKS_MAPPING.get(value),
                                             []
                                         )
                                         setMenus(menus0)
                                     }}
-                                    options={
-                                        bookmarks != null
-                                            ? bookmarks["children"].map(
-                                                  (bookmark) => {
-                                                      return {
-                                                          value: bookmark["id"],
-                                                          label: bookmark[
-                                                              "title"
-                                                          ]
-                                                      }
-                                                  }
-                                              )
-                                            : []
-                                    }
+                                    options={bookmarkSelectOptions}
                                 />
                             </div>
                             <Menu

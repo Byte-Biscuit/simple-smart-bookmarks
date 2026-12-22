@@ -1,9 +1,9 @@
+import antdResetCssText from "data-text:antd/dist/reset.css"
 import { StyleProvider } from "@ant-design/cssinjs"
 import Button from "antd/es/button"
-import antdResetCssText from "data-text:antd/dist/reset.css"
 import type { PlasmoCSConfig, PlasmoGetShadowHostId } from "plasmo"
 
-// @ts-ignore
+// @ts-expect-error
 import { ThemeProvider } from "~src/theme"
 
 export const config: PlasmoCSConfig = {

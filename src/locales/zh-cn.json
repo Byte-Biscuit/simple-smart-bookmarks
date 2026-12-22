@@ -17,6 +17,7 @@
     "enter-to-search-the-internet": "Ctrl/Command+Enter使用搜索引擎/esc隐藏",
     "frequently-visited-website-title": "常浏览网站",
     "frequently-remove": "删除",
+    "loading": "加载中...",
     "recent-bookmarks": "最近书签",
     "recent-bookmarks-link-text": "查看最近书签",
     "search-engine-add-form-as-default": "设为默认",
@@ -40,6 +41,7 @@
     "website-add-form-url": "地址",
     "website-add-form-url-required": "请输入网址",
     "website-add-success": "网站添加成功",
+    "website-add-quota-exceeded": "网站添加失败：存储空间已满或写入出错。",
     "options-welcome-content": "希望您能喜欢!",
     "options-welcome-title": "欢迎您使用简巧书签管理器",
 

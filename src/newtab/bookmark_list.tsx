@@ -1,6 +1,10 @@
-import React, { useState, useContext, useEffect, useRef } from "react"
 import { List } from "antd"
-import type { BookmarkTreeNode } from "~util/types"
+import type React from "react"
+import { useContext, useEffect, useRef, useState } from "react"
+import BookmarkListHeader from "~newtab/bookmark_list_header"
+import BookmarkItem from "~newtab/bookmark_list_item"
+import BookmarkSublistItem from "~newtab/bookmark_list_sublist_item"
+import Header from "~newtab/header"
 import {
     bookmarkInspect,
     getCache,
@@ -8,10 +12,7 @@ import {
     NewtabContext,
     setCache
 } from "~util/common"
-import BookmarkItem from "~newtab/bookmark_list_item"
-import BookmarkSublistItem from "~newtab/bookmark_list_sublist_item"
-import BookmarkListHeader from "~newtab/bookmark_list_header"
-import Header from "~newtab/header"
+import type { BookmarkTreeNode } from "~util/types"
 
 const BookmarkList: React.FC<{}> = (props) => {
     const {
@@ -36,11 +37,11 @@ const BookmarkList: React.FC<{}> = (props) => {
     }, [])
     useEffect(() => {
         for (const bookmark0 of bookmarkList) {
-            let bookmark = bookmark0 as BookmarkTreeNode
+            const bookmark = bookmark0 as BookmarkTreeNode
             if (bookmark.dateGroupModified != null) {
                 continue
             }
-            let key = hashCode(bookmark.url)
+            const key = hashCode(bookmark.url)
             getCache(key).then((res) => {
                 if (res == null) {
                     bookmarkInspect(bookmark.url).then((res) => {

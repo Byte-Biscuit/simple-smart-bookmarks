@@ -1,16 +1,16 @@
-import React, { useEffect, useState, useRef, type KeyboardEvent } from "react"
-import { Input, List, Space, Checkbox, Select, DatePicker } from "antd"
+import { Checkbox, DatePicker, Input, List, Select, Space } from "antd"
+import React, { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import intl from "react-intl-universal"
-import {
-    LocalIcon,
-    bookmarkSearch,
-    Constants,
-    getSyncCache
-} from "~util/common"
-import type { BookmarkTreeNode, SearchEngine } from "~util/types"
 import BookmarkItem from "~newtab/bookmark_list_item"
 import BookmarkSublistItem from "~newtab/bookmark_list_sublist_item"
 import { DEFAULT_SEARCH_ENGINE } from "~newtab/setting"
+import {
+    bookmarkSearch,
+    Constants,
+    getSyncCache,
+    LocalIcon
+} from "~util/common"
+import type { BookmarkTreeNode, SearchEngine } from "~util/types"
 
 //Define the property object of search engines use tricks
 interface TrickObject {
@@ -25,8 +25,6 @@ interface TrickObject {
     // Specify the search time range end
     timeRangeEnd?: string
 }
-
-const { RangePicker } = DatePicker
 
 // Common file type for search engine tricks
 const COMMON_FILETYPES: string[] = [
@@ -71,7 +69,7 @@ const Search: React.FC<{}> = (props) => {
     }, [])
 
     useEffect(() => {
-        if (keyword === "" || keyword.trim().length == 0) {
+        if (keyword === "" || keyword.trim().length === 0) {
             return
         }
         const searching = setTimeout(() => {
@@ -90,7 +88,7 @@ const Search: React.FC<{}> = (props) => {
             event.code.toUpperCase() === "ENTER"
         ) {
             let searchWord = (event.target as HTMLInputElement).value
-            if (searchWord === "" || searchWord.trim().length == 0) {
+            if (searchWord === "" || searchWord.trim().length === 0) {
                 return
             }
             event.preventDefault()
@@ -98,11 +96,11 @@ const Search: React.FC<{}> = (props) => {
             getSyncCache(Constants.CACHE_KEY_DEFAULT_SEARCH_ENGINE)
                 .then((res) => {
                     if (res != null) {
-                        let engine = res as unknown as SearchEngine
+                        const engine = res as unknown as SearchEngine
                         searchUrl = engine.url
                     }
                     if (useSearchTick) {
-                        let searchTrick = trick
+                        const searchTrick = trick
                         if (searchTrick.site) {
                             searchWord += `+site%3A${searchTrick.site}`
                         }
@@ -122,163 +120,159 @@ const Search: React.FC<{}> = (props) => {
     }
 
     return (
-        <>
-            <div className={"flex flex-col"}>
-                <div className={"flex flex-row p-1"}>
-                    <Space>
-                        <Checkbox
-                            defaultChecked={useSearchTick}
-                            onChange={(event) => {
-                                setSearchTick(event.target.checked)
-                            }}>
-                            {intl
-                                .get("search.engine.trick.use-trick")
-                                .d("Enable advanced search")}
-                        </Checkbox>
-                        {useSearchTick ? (
-                            <>
-                                <label htmlFor={"fileType"}>
-                                    {intl
-                                        .get("search.engine.trick.file-type")
-                                        .d("FileType")}
-                                </label>
-                                <Select
-                                    id={"fileType"}
-                                    className={"w-44"}
-                                    allowClear={true}
-                                    showSearch={true}
-                                    optionFilterProp={"children"}
-                                    placeholder={intl
-                                        .get(
-                                            "search.engine.trick.file-type-placeholder"
-                                        )
-                                        .d("Please select the file type")}
-                                    onChange={(value, option) => {
-                                        setTrick({
-                                            ...trick,
-                                            fileType: value
-                                        })
-                                    }}>
-                                    {COMMON_FILETYPES.map((item) => {
-                                        return (
-                                            <Select.Option value={item}>
-                                                {item}
-                                            </Select.Option>
-                                        )
-                                    })}
-                                </Select>
-                                <label htmlFor={"webSite"}>
-                                    {intl
-                                        .get("search.engine.trick.website")
-                                        .d("Website")}
-                                </label>
-                                <Input
-                                    id={"webSite"}
-                                    placeholder={intl
-                                        .get(
-                                            "search.engine.trick.website-placeholder"
-                                        )
-                                        .d("Please specify website")}
-                                    onChange={(event) =>
-                                        setTrick({
-                                            ...trick,
-                                            site: event.target.value
-                                        })
-                                    }></Input>
-                                <label htmlFor={"exactMatch"}>
-                                    {intl
-                                        .get("search.engine.trick.exact-match")
-                                        .d("ExactMatch")}
-                                </label>
-                                <Input
-                                    id={"exactMatch"}
-                                    placeholder={intl
-                                        .get(
-                                            "search.engine.trick.exact-match-placeholder"
-                                        )
-                                        .d("Please specify exact match words")}
-                                    onChange={(event) =>
-                                        setTrick({
-                                            ...trick,
-                                            exactMatch: event.target.value
-                                        })
-                                    }></Input>
-                            </>
-                        ) : (
-                            <>
-                                <span className={"text-gray-400 text-sm"}>
-                                    {intl
-                                        .get(
-                                            "search.engine.trick.use-trick-note"
-                                        )
-                                        .d(
-                                            "This function only works when using the search engine"
-                                        )}
-                                </span>
-                            </>
-                        )}
-                    </Space>
-                </div>
-                <div className={"flex flex-row items-center w-full mb-1.5 "}>
-                    <Input
-                        ref={searchInputRef}
-                        rootClassName={"grow mr-2 h-11"}
-                        prefix={<LocalIcon type="icon-search" />}
-                        suffix={
-                            <>
-                                <span className={"font-semibold"}>
-                                    {intl
-                                        .get("enter-to-search-the-internet")
-                                        .d(
-                                            "Ctrl+Enter to search the internet/Esc hide"
-                                        )}
-                                </span>
-                            </>
-                        }
-                        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) =>
-                            search(event)
-                        }
+        <div className={"flex flex-col"}>
+            <div className={"flex flex-row p-1"}>
+                <Space>
+                    <Checkbox
+                        defaultChecked={useSearchTick}
                         onChange={(event) => {
-                            setKeyword(event.target.value)
-                        }}
-                    />
-                </div>
-                <List
-                    size="default"
-                    bordered
-                    dataSource={bookmarkList}
-                    renderItem={(item: BookmarkTreeNode, _) =>
-                        item.dateGroupModified == null ? (
-                            <BookmarkItem
-                                bookmark={item}
-                                key={item.id}
-                                bookmarkList={bookmarkList}
-                                setBookmarkList={setBookmarkList}
-                            />
-                        ) : (
-                            <BookmarkSublistItem
-                                bookmark={item}
-                                key={item.id}
-                                bookmarkList={bookmarkList}
-                                setBookmarkList={setBookmarkList}
-                            />
-                        )
+                            setSearchTick(event.target.checked)
+                        }}>
+                        {intl
+                            .get("search.engine.trick.use-trick")
+                            .d("Enable advanced search")}
+                    </Checkbox>
+                    {useSearchTick ? (
+                        <>
+                            <label htmlFor={"fileType"}>
+                                {intl
+                                    .get("search.engine.trick.file-type")
+                                    .d("FileType")}
+                            </label>
+                            <Select
+                                id={"fileType"}
+                                className={"w-44"}
+                                allowClear={true}
+                                showSearch={true}
+                                optionFilterProp={"children"}
+                                placeholder={intl
+                                    .get(
+                                        "search.engine.trick.file-type-placeholder"
+                                    )
+                                    .d("Please select the file type")}
+                                onChange={(value, option) => {
+                                    setTrick({
+                                        ...trick,
+                                        fileType: value
+                                    })
+                                }}>
+                                {COMMON_FILETYPES.map((item) => {
+                                    return (
+                                        <Select.Option key={item} value={item}>
+                                            {item}
+                                        </Select.Option>
+                                    )
+                                })}
+                            </Select>
+                            <label htmlFor={"webSite"}>
+                                {intl
+                                    .get("search.engine.trick.website")
+                                    .d("Website")}
+                            </label>
+                            <Input
+                                id={"webSite"}
+                                placeholder={intl
+                                    .get(
+                                        "search.engine.trick.website-placeholder"
+                                    )
+                                    .d("Please specify website")}
+                                onChange={(event) =>
+                                    setTrick({
+                                        ...trick,
+                                        site: event.target.value
+                                    })
+                                }></Input>
+                            <label htmlFor={"exactMatch"}>
+                                {intl
+                                    .get("search.engine.trick.exact-match")
+                                    .d("ExactMatch")}
+                            </label>
+                            <Input
+                                id={"exactMatch"}
+                                placeholder={intl
+                                    .get(
+                                        "search.engine.trick.exact-match-placeholder"
+                                    )
+                                    .d("Please specify exact match words")}
+                                onChange={(event) =>
+                                    setTrick({
+                                        ...trick,
+                                        exactMatch: event.target.value
+                                    })
+                                }></Input>
+                        </>
+                    ) : (
+                        <>
+                            <span className={"text-gray-400 text-sm"}>
+                                {intl
+                                    .get("search.engine.trick.use-trick-note")
+                                    .d(
+                                        "This function only works when using the search engine"
+                                    )}
+                            </span>
+                        </>
+                    )}
+                </Space>
+            </div>
+            <div className={"flex flex-row items-center w-full mb-1.5 "}>
+                <Input
+                    ref={searchInputRef}
+                    rootClassName={"grow mr-2 h-11"}
+                    prefix={<LocalIcon type="icon-search" />}
+                    suffix={
+                        <>
+                            <span className={"font-semibold"}>
+                                {intl
+                                    .get("enter-to-search-the-internet")
+                                    .d(
+                                        "Ctrl+Enter to search the internet/Esc hide"
+                                    )}
+                            </span>
+                        </>
                     }
-                    pagination={{
-                        position: "bottom",
-                        align: "end",
-                        pageSize: 6,
-                        total: bookmarkList.length,
-                        hideOnSinglePage: true,
-                        defaultCurrent: 1,
-                        current: pageIndex,
-                        onChange: (pageIndex, _) => {
-                            setPageIndex(pageIndex)
-                        }
+                    onKeyDown={(event: KeyboardEvent<HTMLInputElement>) =>
+                        search(event)
+                    }
+                    onChange={(event) => {
+                        setKeyword(event.target.value)
                     }}
                 />
             </div>
-        </>
+            <List
+                size="default"
+                bordered
+                dataSource={bookmarkList}
+                renderItem={(item: BookmarkTreeNode, _) =>
+                    item.dateGroupModified == null ? (
+                        <BookmarkItem
+                            bookmark={item}
+                            key={item.id}
+                            bookmarkList={bookmarkList}
+                            setBookmarkList={setBookmarkList}
+                        />
+                    ) : (
+                        <BookmarkSublistItem
+                            bookmark={item}
+                            key={item.id}
+                            bookmarkList={bookmarkList}
+                            setBookmarkList={setBookmarkList}
+                        />
+                    )
+                }
+                pagination={{
+                    position: "bottom",
+                    align: "end",
+                    pageSize: 6,
+                    total: bookmarkList.length,
+                    hideOnSinglePage: true,
+                    defaultCurrent: 1,
+                    current: pageIndex,
+                    onChange: (pageIndex, _) => {
+                        setPageIndex(pageIndex)
+                    }
+                }}
+            />
+        </div>
     )
 }
 

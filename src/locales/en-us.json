@@ -17,6 +17,7 @@
     "enter-to-search-the-internet": "Ctrl/Command+Enter to search the internet/Esc hide",
     "frequently-visited-website-title": "Quick Access",
     "frequently-remove": "Delete",
+    "loading": "Loading...",
     "options-welcome-content": "Hope you enjoy it!",
     "options-welcome-title": "Welcome to Simple Smart Bookmark Manager",
     "recent-bookmarks": "Recent Bookmarks",
@@ -42,6 +43,7 @@
     "website-add-form-url": "Url",
     "website-add-form-url-required": "Please input website url",
     "website-add-success": "Website add success!",
+    "website-add-quota-exceeded": "Failed to add website: storage quota exceeded or write error.",
 
     "search.engine.trick.use-trick": "Enable advanced search",
     "search.engine.trick.use-trick-note": "This function only works when using the search engine.",

@@ -1,31 +1,32 @@
-import React, { useEffect, useState, useContext } from "react"
+import { DeleteOutlined, FormOutlined } from "@ant-design/icons"
 import {
-    List,
     Avatar,
     Button,
+    Input,
+    List,
+    Modal,
     message,
     Popconfirm,
-    Tooltip,
-    Input,
-    Modal
+    Tooltip
 } from "antd"
+import classNames from "classnames"
 import dayjs from "dayjs"
 import _ from "lodash"
-import type { BookmarkInspection, BookmarkTreeNode } from "~util/types"
-import {
-    getDefaultFaviconFromUrl,
-    LocalIcon,
-    getCache,
-    removeCache,
-    bookmarkInspect,
-    setCache,
-    hashCode,
-    NewtabContext,
-    countBookmarks
-} from "~util/common"
-import classNames from "classnames"
+import type React from "react"
+import { useContext, useEffect, useState } from "react"
 import intl from "react-intl-universal"
-import { FormOutlined, DeleteOutlined } from "@ant-design/icons"
+import {
+    bookmarkInspect,
+    countBookmarks,
+    getCache,
+    getDefaultFaviconFromUrl,
+    hashCode,
+    LocalIcon,
+    NewtabContext,
+    removeCache,
+    setCache
+} from "~util/common"
+import type { BookmarkInspection, BookmarkTreeNode } from "~util/types"
 
 const { TextArea } = Input
 
@@ -41,12 +42,15 @@ const BookmarkItemMeta: React.FC<{
                 title={
                     bookmarkInspection.note != null ? (
                         <Tooltip title={bookmarkInspection.note}>
-                            <a href={bookmark.url} target="_blank">
+                            <a
+                                href={bookmark.url}
+                                target="_blank"
+                                rel="noopener">
                                 {bookmark.title}
                             </a>
                         </Tooltip>
                     ) : (
-                        <a href={bookmark.url} target="_blank">
+                        <a href={bookmark.url} target="_blank" rel="noopener">
                             {bookmark.title}
                         </a>
                     )
@@ -82,7 +86,7 @@ const BookmarkItemMeta: React.FC<{
         <List.Item.Meta
             avatar={<Avatar src={getDefaultFaviconFromUrl(bookmark.url)} />}
             title={
-                <a href={bookmark.url} target="_blank">
+                <a href={bookmark.url} target="_blank" rel="noopener">
                     {bookmark.title}
                 </a>
             }
@@ -117,14 +121,18 @@ const BookmarkItem: React.FC<{
     const [noteUpdateModalView, setNoteUpdateModalView] = useState(false)
     const [note, setNote] = useState<string>("")
     useEffect(() => {
+        let cancelled = false
         getCache(hashCode(bookmark.url)).then((inspect) => {
-            if (inspect != null) {
-                let bm = inspect as unknown as BookmarkInspection
+            if (!cancelled && inspect != null) {
+                const bm = inspect as unknown as BookmarkInspection
                 setBookmarkInspection(bm)
                 setNote(bm?.note)
             }
         })
-    }, [])
+        return () => {
+            cancelled = true
+        }
+    }, [bookmark.url])
 
     return (
         <>
@@ -141,9 +149,9 @@ const BookmarkItem: React.FC<{
                     .d("Cancel")}
                 open={noteUpdateModalView}
                 onOk={() => {
-                    let key = hashCode(bookmark.url)
+                    const key = hashCode(bookmark.url)
                     if (note != null && note.trim().length !== 0) {
-                        let newObject = { ...bookmarkInspection, note }
+                        const newObject = { ...bookmarkInspection, note }
                         setBookmarkInspection(newObject)
                         setCache(key, newObject).then(() => {
                             setNoteUpdateModalView(false)
@@ -175,6 +183,7 @@ const BookmarkItem: React.FC<{
                 })}
                 actions={[
                     <Button
+                        key="note"
                         className={"px-1"}
                         type="link"
                         icon={<FormOutlined />}
@@ -184,15 +193,16 @@ const BookmarkItem: React.FC<{
                         {intl.get("bookmark-add-note-text").d("Note")}
                     </Button>,
                     <Button
+                        key="update"
                         className={"px-1"}
                         type="link"
                         icon={<LocalIcon type="icon-gengxin" />}
                         onClick={() => {
                             bookmarkInspect(bookmark.url).then(
                                 (inspectResult) => {
-                                    let key = hashCode(bookmark.url)
+                                    const key = hashCode(bookmark.url)
                                     getCache(key).then((res) => {
-                                        let cacheInspect =
+                                        const cacheInspect =
                                             res as unknown as BookmarkInspection
                                         if (res == null) {
                                             setCache(key, inspectResult).then(
@@ -221,6 +231,7 @@ const BookmarkItem: React.FC<{
                             .d("Update")}
                     </Button>,
                     <Popconfirm
+                        key="delete"
                         title={intl
                             .get("bookmark-remove-popconfirm-title")
                             .d("Confirmation of bookmark deletion")}

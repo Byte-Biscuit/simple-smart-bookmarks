@@ -1,16 +1,16 @@
-import React, { useContext, useState } from "react"
+import { Button, Form, Input, message } from "antd"
+import type React from "react"
+import { useContext, useState } from "react"
+import intl from "react-intl-universal"
 import {
+    addFrequentlyVisitedWebsite,
     Constants,
-    getSyncCache,
     hashCode,
     NewtabContext,
     resetFrequentlyVisitedWebsiteLayout,
-    setSyncCache,
     websiteInspect
 } from "~util/common"
-import { Button, Input, Form, message } from "antd"
 import type { FrequentlyVisitedWebsite } from "~util/types"
-import intl from "react-intl-universal"
 
 export const DEFAULT_SEARCH_ENGINE = Constants.DEFAULT_SEARCH_ENGINES[2]
 
@@ -32,60 +32,51 @@ export const AddWebsite: React.FC<{}> = (props) => {
                 wrapperCol={{ span: 20 }}
                 style={{ maxWidth: 600 }}
                 initialValues={{ remember: true }}
-                onFinish={(values) => {
+                onFinish={async (values) => {
                     const { name, url } = values
-                    getSyncCache(Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE)
-                        .then((res) => {
-                            setLoading(true)
-                            websiteInspect(url)
-                                .then((_website) => {
-                                    const { url, title, status, favicon } =
-                                        _website
-                                    let website: FrequentlyVisitedWebsite = {
-                                        id: hashCode(url + Date.now()),
-                                        name,
-                                        url,
-                                        favicon,
-                                        title,
-                                        ranking: 0,
-                                        status,
-                                        createTime: Date.now()
-                                    }
-                                    let ext: FrequentlyVisitedWebsite[] =
-                                        res as unknown as FrequentlyVisitedWebsite[]
-                                    if (ext == null) {
-                                        ext = []
-                                    }
-                                    setSyncCache(
-                                        Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE,
-                                        [...ext, website]
-                                    )
-                                        .then(() => {
-                                            messageApi.info(
-                                                intl
-                                                    .get("website-add-success")
-                                                    .d("Website add success!")
-                                            )
-                                            resetFrequentlyVisitedWebsiteLayout(
-                                                frequentlyVisitedWebsiteContainerWidth
-                                            ).then((res) => {
-                                                setFrequentlyVisitedWebsites(
-                                                    res
-                                                )
-                                            })
-                                            form.resetFields()
-                                        })
-                                        .catch((err) => {
-                                            console.log(err)
-                                        })
-                                })
-                                .catch(() => {
-                                    //
-                                })
-                        })
-                        .finally(() => {
-                            setLoading(false)
-                        })
+                    setLoading(true)
+                    try {
+                        const _website = await websiteInspect(url)
+                        const {
+                            url: resolvedUrl,
+                            title,
+                            status,
+                            favicon
+                        } = _website
+                        const website: FrequentlyVisitedWebsite = {
+                            id: hashCode(resolvedUrl + Date.now()),
+                            name,
+                            url: resolvedUrl,
+                            favicon,
+                            title,
+                            ranking: 0,
+                            status,
+                            createTime: Date.now()
+                        }
+                        await addFrequentlyVisitedWebsite(website)
+                        messageApi.info(
+                            intl
+                                .get("website-add-success")
+                                .d("Website add success!")
+                        )
+                        const layout =
+                            await resetFrequentlyVisitedWebsiteLayout(
+                                frequentlyVisitedWebsiteContainerWidth
+                            )
+                        setFrequentlyVisitedWebsites(layout)
+                        form.resetFields()
+                    } catch (err) {
+                        console.error(err)
+                        messageApi.error(
+                            intl
+                                .get("website-add-quota-exceeded")
+                                .d(
+                                    "Failed to add website: storage quota exceeded or write error."
+                                )
+                        )
+                    } finally {
+                        setLoading(false)
+                    }
                 }}
                 onFinishFailed={() => {}}
                 autoComplete="off">

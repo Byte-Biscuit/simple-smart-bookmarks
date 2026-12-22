@@ -1,1 +1,4 @@
-{}
+{
+    "loading": "Chargement...",
+    "website-add-quota-exceeded": "Échec de l'ajout du site : quota de stockage dépassé ou erreur d'écriture."
+}

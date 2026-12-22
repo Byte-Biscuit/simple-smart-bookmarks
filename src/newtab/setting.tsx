@@ -1,19 +1,20 @@
-import React, { useEffect, useState } from "react"
+import {
+    CheckCircleOutlined,
+    DeleteOutlined,
+    PlusCircleOutlined
+} from "@ant-design/icons"
+import { Button, Checkbox, Form, Input, List, Modal, message } from "antd"
+import classNames from "classnames"
+import type React from "react"
+import { useEffect, useState } from "react"
+import intl from "react-intl-universal"
 import {
     Constants,
     getSyncCache,
     setSyncCache,
     stringToBoolean
 } from "~util/common"
-import { Button, Checkbox, List, Modal, Input, Form, message } from "antd"
 import type { SearchEngine } from "~util/types"
-import classNames from "classnames"
-import {
-    DeleteOutlined,
-    CheckCircleOutlined,
-    PlusCircleOutlined
-} from "@ant-design/icons"
-import intl from "react-intl-universal"
 
 export const DEFAULT_SEARCH_ENGINE = Constants.DEFAULT_SEARCH_ENGINES[2]
 
@@ -24,8 +25,8 @@ export const Setting: React.FC<{}> = (props) => {
     const [messageApi, contextHolder] = message.useMessage()
     useEffect(() => {
         getSyncCache(Constants.CACHE_KEY_SEARCH_ENGINES).then((res) => {
-            let _engines = (res || []) as SearchEngine[]
-            if (_engines.length == 0) {
+            const _engines = (res || []) as SearchEngine[]
+            if (_engines.length === 0) {
                 setEngines(Constants.DEFAULT_SEARCH_ENGINES)
             } else {
                 setEngines(_engines)
@@ -52,7 +53,7 @@ export const Setting: React.FC<{}> = (props) => {
     }, [engines])
 
     const actions = (item) => {
-        let actions = [
+        const actions = [
             <Button
                 key={"delete-button"}
                 className={"px-1"}
@@ -73,12 +74,10 @@ export const Setting: React.FC<{}> = (props) => {
                     icon={<CheckCircleOutlined />}
                     onClick={() => {
                         setEngines(
-                            engines.map((it) => {
-                                it.name === item.name
-                                    ? (it.default = "1")
-                                    : (it.default = "0")
-                                return it
-                            })
+                            engines.map((it) => ({
+                                ...it,
+                                default: it.name === item.name ? "1" : "0"
+                            }))
                         )
                     }}>
                     {intl.get("search-engine-set-as-default").d("Default")}
@@ -186,7 +185,7 @@ export const Setting: React.FC<{}> = (props) => {
                 className={"mb-2"}
                 checked={showSearchBox}
                 onChange={(event) => {
-                    let checked = event.target.checked
+                    const checked = event.target.checked
                     setShowSearchBox(checked)
                     setSyncCache(
                         Constants.CACHE_KEY_SEARCH_DIALOG_SHOW,

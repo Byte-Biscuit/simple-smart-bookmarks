@@ -1,9 +1,10 @@
-import React, { useContext } from "react"
-import { getBookmarkChildren, NewtabContext, Constants } from "~util/common"
-import _ from "lodash"
 import { Button, Space } from "antd"
-import type { BookmarkTreeNode } from "~util/types"
+import _ from "lodash"
+import type React from "react"
+import { useContext } from "react"
 import intl from "react-intl-universal"
+import { Constants, getBookmarkChildren, NewtabContext } from "~util/common"
+import type { BookmarkTreeNode } from "~util/types"
 
 const BookmarkListHeader: React.FC<{}> = () => {
     const { bookmarkListHeaders, setBookmarkListHeaders, setBookmarkList } =

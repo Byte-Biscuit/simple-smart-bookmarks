@@ -81,4 +81,3 @@ This project is licensed under the Apache License. See the [LICENSE](./LICENSE) 
 ---
 
 ### [Install Simple Smart Bookmarks Now](https://chrome.google.com/webstore/detail/simple-smart-bookmarks/impcoboflplckeecdbidgloeklconkdb?hl=en-US&utm_source=ext_sidebar)
-

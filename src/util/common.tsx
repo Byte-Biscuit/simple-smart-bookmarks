@@ -161,6 +161,8 @@ export const Constants = {
     SORT_ASC: "asc",
     DEFAULT_RECENT_BOOKMARK_NUMBER: 30,
     CACHE_KEY_FREQUENTLY_VISITED_WEBSITE: "frequently-visited-website",
+    CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX: "fvw-index",
+    CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_ITEM_PREFIX: "fvw-item-",
     DEFAULT_SEARCH_ENGINES: [
         { name: "bing", url: "https://www.bing.com/search?q=", default: "0" },
         { name: "baidu", url: "https://www.baidu.com/s?wd=", default: "0" },
@@ -275,6 +277,203 @@ const countBookmarksRecursively = (
     return count
 }
 
+const MAX_FAVICON_DATA_URI_LENGTH = 2048
+const MAX_WEBSITE_TITLE_LENGTH = 200
+
+const getFrequentlyVisitedWebsiteItemKey = (id: string) =>
+    `${Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_ITEM_PREFIX}${id}`
+
+const sanitizeFrequentlyVisitedWebsite = (
+    website: FrequentlyVisitedWebsite
+): FrequentlyVisitedWebsite => {
+    const favicon =
+        typeof website.favicon === "string" &&
+        website.favicon.startsWith("data:") &&
+        website.favicon.length > MAX_FAVICON_DATA_URI_LENGTH
+            ? getDefaultFaviconFromUrl(website.url)
+            : website.favicon
+    const title =
+        typeof website.title === "string" &&
+        website.title.length > MAX_WEBSITE_TITLE_LENGTH
+            ? website.title.slice(0, MAX_WEBSITE_TITLE_LENGTH)
+            : website.title
+    return {
+        ...website,
+        favicon,
+        title
+    }
+}
+
+let frequentlyVisitedWebsiteMigrationPromise: Promise<void> | null = null
+
+/**
+ * Migrate frequently visited websites from single legacy sync key to index + per-item keys.
+ * Also removes any stale legacy key left in local storage.
+ */
+export const migrateFrequentlyVisitedWebsites = async (): Promise<void> => {
+    if (frequentlyVisitedWebsiteMigrationPromise != null) {
+        return frequentlyVisitedWebsiteMigrationPromise
+    }
+    frequentlyVisitedWebsiteMigrationPromise = (async () => {
+        const legacyKey = Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE
+        const legacy = await getSyncCache(legacyKey)
+        if (legacy != null) {
+            if (Array.isArray(legacy) && legacy.length > 0) {
+                const rawIndex = await getSyncCache(
+                    Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX
+                )
+                const mergedIds = Array.isArray(rawIndex)
+                    ? [...(rawIndex as string[])]
+                    : []
+                const existingIds = new Set<string>(mergedIds)
+                let indexDirty = false
+
+                try {
+                    for (const item of legacy as FrequentlyVisitedWebsite[]) {
+                        if (item == null) {
+                            continue
+                        }
+                        const id =
+                            item.id ||
+                            hashCode(
+                                (item.url || "") + Date.now() + Math.random()
+                            )
+                        if (existingIds.has(id)) {
+                            continue
+                        }
+                        const sanitized = sanitizeFrequentlyVisitedWebsite({
+                            ...item,
+                            id
+                        })
+                        await setSyncCache(
+                            getFrequentlyVisitedWebsiteItemKey(id),
+                            sanitized
+                        )
+                        mergedIds.push(id)
+                        existingIds.add(id)
+                        indexDirty = true
+                    }
+                    if (indexDirty) {
+                        await setSyncCache(
+                            Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX,
+                            mergedIds
+                        )
+                    }
+                } catch (err) {
+                    if (indexDirty) {
+                        await setSyncCache(
+                            Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX,
+                            mergedIds
+                        ).catch(() => {})
+                    }
+                    throw err
+                }
+            }
+            await removeSyncCache(legacyKey)
+        }
+        await removeCache(legacyKey)
+    })().catch((err) => {
+        frequentlyVisitedWebsiteMigrationPromise = null
+        throw err
+    })
+    return frequentlyVisitedWebsiteMigrationPromise
+}
+
+/**
+ * Get all frequently visited websites using index + per-item keys.
+ * Automatically repairs the index if any referenced item is missing or duplicated.
+ */
+export const getFrequentlyVisitedWebsites = async (): Promise<
+    FrequentlyVisitedWebsite[]
+> => {
+    await migrateFrequentlyVisitedWebsites()
+    const rawIndex = await getSyncCache(
+        Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX
+    )
+    const index = Array.isArray(rawIndex) ? (rawIndex as string[]) : []
+    if (index.length === 0) {
+        return []
+    }
+    const results = await Promise.all(
+        index.map(async (id) => ({
+            id,
+            item: (await getSyncCache(
+                getFrequentlyVisitedWebsiteItemKey(id)
+            )) as FrequentlyVisitedWebsite | undefined
+        }))
+    )
+    const validItems: FrequentlyVisitedWebsite[] = []
+    const validIds: string[] = []
+    const seenIds = new Set<string>()
+    let indexChanged = false
+    for (const { id, item } of results) {
+        if (item != null && !seenIds.has(id)) {
+            seenIds.add(id)
+            validItems.push(item)
+            validIds.push(id)
+        } else {
+            indexChanged = true
+        }
+    }
+    if (indexChanged) {
+        await setSyncCache(
+            Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX,
+            validIds
+        )
+    }
+    return validItems
+}
+
+/**
+ * Add a frequently visited website in its own sync key and append its id to the index.
+ * Rolls back the item key if updating the index fails.
+ */
+export const addFrequentlyVisitedWebsite = async (
+    website: FrequentlyVisitedWebsite
+): Promise<void> => {
+    await migrateFrequentlyVisitedWebsites()
+    const sanitized = sanitizeFrequentlyVisitedWebsite(website)
+    const itemKey = getFrequentlyVisitedWebsiteItemKey(sanitized.id)
+    const rawIndex = await getSyncCache(
+        Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX
+    )
+    const index = Array.isArray(rawIndex) ? [...(rawIndex as string[])] : []
+
+    await setSyncCache(itemKey, sanitized)
+    try {
+        if (!index.includes(sanitized.id)) {
+            index.push(sanitized.id)
+        }
+        await setSyncCache(
+            Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX,
+            index
+        )
+    } catch (err) {
+        await removeSyncCache(itemKey).catch(() => {})
+        throw err
+    }
+}
+
+/**
+ * Remove a frequently visited website item key and update the index.
+ */
+export const removeFrequentlyVisitedWebsite = async (
+    id: string
+): Promise<void> => {
+    await migrateFrequentlyVisitedWebsites()
+    const rawIndex = await getSyncCache(
+        Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX
+    )
+    const index = Array.isArray(rawIndex)
+        ? (rawIndex as string[]).filter((itemId) => itemId !== id)
+        : []
+    await removeSyncCache(getFrequentlyVisitedWebsiteItemKey(id))
+    await setSyncCache(
+        Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE_INDEX,
+        index
+    )
+}
+
 /**
  * After add or remove frequently visited website,relayout websites view
  * @param containerWidth
@@ -294,12 +493,8 @@ export const resetFrequentlyVisitedWebsiteLayout = async (
                 _limit) /
                 Constants.FREQUENTLY_VISITED_WEBSITE_CONTAINER.elementWidth
         )
-    let websites =
-        (await getSyncCache(Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE)) ||
-        []
-    let _websites = websites as FrequentlyVisitedWebsite[]
+    let _websites = await getFrequentlyVisitedWebsites()
     // sorted by ranking and createTime
-    console.log(_websites)
     _websites.sort((a, b) => {
         if (a.ranking > b.ranking) {
             return -1
@@ -327,18 +522,19 @@ export const resetFrequentlyVisitedWebsiteLayout = async (
  * @param id
  */
 export const updateFrequentlyVisitedWebsiteRanking = async (id: string) => {
-    let websites =
-        (await getSyncCache(Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE)) ||
-        []
-    let _websites = websites as FrequentlyVisitedWebsite[]
-    let _websites0 = _websites.map((it) => {
-        if (it.id == id) {
-            it.ranking = it.ranking + 1
-            return it
-        }
-        return it
-    })
-    setCache(Constants.CACHE_KEY_FREQUENTLY_VISITED_WEBSITE, _websites0).then()
+    await migrateFrequentlyVisitedWebsites()
+    const itemKey = getFrequentlyVisitedWebsiteItemKey(id)
+    const item = (await getSyncCache(itemKey)) as
+        | FrequentlyVisitedWebsite
+        | undefined
+    if (item == null) {
+        return
+    }
+    const updated: FrequentlyVisitedWebsite = {
+        ...item,
+        ranking: (item.ranking ?? 0) + 1
+    }
+    await setSyncCache(itemKey, updated)
 }
 
 export const stringToBoolean = (str: string): boolean => {
